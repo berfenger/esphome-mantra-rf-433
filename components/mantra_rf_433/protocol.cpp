@@ -44,8 +44,8 @@ void encode(const MantraRf433Frame &frame, remote_base::RemoteTransmitData *dst,
     value = (value << 8) | b[i];
 
   dst->set_carrier_frequency(0);
-  // 2 entries for preamble + 2 per bit, per repeat, plus a gap between repeats.
-  dst->reserve(static_cast<uint32_t>(repeats) * (2 + 2 * FRAME_BITS + 1));
+  // Preamble, data bits, stop mark and inter-frame gap.
+  dst->reserve(static_cast<uint32_t>(repeats) * (2 + 2 * FRAME_BITS + 2));
 
   for (uint8_t r = 0; r < repeats; r++) {
     dst->mark(PREAMBLE_US);
@@ -54,6 +54,8 @@ void encode(const MantraRf433Frame &frame, remote_base::RemoteTransmitData *dst,
       bool one = (value >> k) & 1ULL;
       dst->item(one ? LONG_US : SHORT_US, one ? SHORT_US : LONG_US);
     }
+    // The original remote sends a short stop mark before the inter-frame gap.
+    dst->mark(SHORT_US);
     if (r + 1 < repeats)
       dst->space(GAP_US);
   }
